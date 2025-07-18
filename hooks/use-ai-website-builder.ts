@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback, useEffect } from "react"
+import { useState, useCallback, useEffect, useRef } from "react"
 import { useRouter } from "next/navigation"
 
 export interface Message {
@@ -47,15 +47,10 @@ export function useAIWebsiteBuilder() {
     {
       id: "1",
       role: "assistant",
-      content: "Hi! I'm Spark AI. I'll help you build an amazing website. What type of business do you run?",
+      content: "Hi! I'm Spark AI. Describe your website and features, and I'll generate the code for you.",
       timestamp: new Date(),
-      suggestions: ["Coffee Shop", "Restaurant", "Retail Store", "Service Business"],
     },
   ])
-
-  const [businessProfile, setBusinessProfile] = useState<BusinessProfile>({
-    completeness: 0,
-  })
 
   const [websiteData, setWebsiteData] = useState<WebsiteData>({
     hero: {
@@ -72,52 +67,51 @@ export function useAIWebsiteBuilder() {
   })
 
   const [isLoading, setIsLoading] = useState(false)
-  const [currentStage, setCurrentStage] = useState(1)
   const [isBuilding, setIsBuilding] = useState(false)
 
-  // Handle website building process
-  useEffect(() => {
-    if (isBuilding) {
-      // Store the created website data in localStorage so dashboard can show it
-      const newWebsite = {
-        id: Date.now().toString(),
-        name: businessProfile.businessType
-          ? `${businessProfile.businessType.charAt(0).toUpperCase() + businessProfile.businessType.slice(1)} Website`
-          : "My New Website",
-        url: `${businessProfile.businessType || "website"}.com`,
-        status: "published" as const,
-        lastModified: "Just now",
-        views: 0,
-        conversions: 0,
-        businessProfile,
-        websiteData,
+  // --- Code Explorer State ---
+  const [fileMap, setFileMap] = useState<{ [filename: string]: string }>({});
+  const [selectedFile, setSelectedFile] = useState<string | null>(null);
+
+  // Helper: Parse AI response for code blocks in Markdown (```filename\ncode\n```).
+  // Also support code blocks where the filename is in a comment on the first line (e.g., // src/App.tsx)
+  function parseFilesFromAIResponse(aiResponse: string): { [filename: string]: string } {
+    const fileRegex = /```([\w\/.\-]*)\n([\s\S]*?)```/g;
+    const files: { [filename: string]: string } = {};
+    let match;
+    while ((match = fileRegex.exec(aiResponse)) !== null) {
+      let filename = match[1]?.trim();
+      let code = match[2].trim();
+      // If filename is missing or is a language (js, tsx, json, css, etc.), try to extract from first comment line
+      if (!filename || /^[a-zA-Z0-9]+$/.test(filename)) {
+        const commentMatch = code.match(/^\s*\/\/\s*([\w\/.\-]+)\s*\n/);
+        if (commentMatch) {
+          filename = commentMatch[1].trim();
+          code = code.replace(/^\s*\/\/\s*[\w\/.\-]+\s*\n/, "");
+        }
       }
-
-      // Get existing websites from localStorage
-      const existingWebsites = JSON.parse(localStorage.getItem("userWebsites") || "[]")
-      const updatedWebsites = [newWebsite, ...existingWebsites]
-      localStorage.setItem("userWebsites", JSON.stringify(updatedWebsites))
-
-      // Set a flag to show the welcome message
-      sessionStorage.setItem("newWebsiteCreated", "true")
-
-      const timer = setTimeout(() => {
-        router.push("/dashboard")
-      }, 4000) // Increased to 4 seconds to show the full building animation
-
-      return () => clearTimeout(timer)
+      // If still no filename, fallback to numbered file
+      if (!filename) {
+        filename = `file${Object.keys(files).length + 1}.txt`;
+      }
+      files[filename] = code;
     }
-  }, [isBuilding, router, businessProfile, websiteData])
+    return files;
+  }
 
   const sendMessage = useCallback(
     async (content: string) => {
-      // Add user message
       const userMessage: Message = {
         id: Date.now().toString(),
         role: "user",
         content,
         timestamp: new Date(),
       }
+
+      const conversationHistory = [...messages, userMessage].map((msg) => ({
+        role: msg.role,
+        content: msg.content,
+      }))
 
       setMessages((prev) => [...prev, userMessage])
       setIsLoading(true)
@@ -127,8 +121,8 @@ export function useAIWebsiteBuilder() {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            messages: [...messages, userMessage],
-            businessProfile,
+            message: content,
+            conversationHistory,
           }),
         })
 
@@ -136,38 +130,29 @@ export function useAIWebsiteBuilder() {
 
         const data = await response.json()
 
-        // Add AI response
         const aiMessage: Message = {
           id: (Date.now() + 1).toString(),
           role: "assistant",
-          content: data.response,
+          content: data.message,
           timestamp: new Date(),
-          suggestions: data.suggestions,
         }
 
         setMessages((prev) => [...prev, aiMessage])
-        setBusinessProfile(data.businessProfile)
-        setCurrentStage(data.stage)
 
-        // Check if we're ready to build
-        if (data.readyToBuild) {
-          if (content.toLowerCase().includes("build it") || content.toLowerCase().includes("let's build")) {
-            setIsBuilding(true)
-          }
+        // --- Parse and store code files if present ---
+        const files = parseFilesFromAIResponse(data.message);
+        if (Object.keys(files).length > 0) {
+          setFileMap(files);
+          setSelectedFile(Object.keys(files)[0]);
         }
-
-        // Update website preview based on new profile
-        updateWebsitePreview(data.businessProfile)
       } catch (error) {
         console.error("Error sending message:", error)
 
-        // Fallback response
         const fallbackMessage: Message = {
           id: (Date.now() + 1).toString(),
           role: "assistant",
-          content: "I'm having trouble connecting right now. Could you tell me more about your business?",
+          content: "I'm having trouble connecting right now. Could you tell me more about your website?",
           timestamp: new Date(),
-          suggestions: ["Try again", "Tell me more", "Skip this step"],
         }
 
         setMessages((prev) => [...prev, fallbackMessage])
@@ -175,39 +160,17 @@ export function useAIWebsiteBuilder() {
         setIsLoading(false)
       }
     },
-    [messages, businessProfile, router],
+    [messages],
   )
-
-  const updateWebsitePreview = useCallback((profile: BusinessProfile) => {
-    setWebsiteData((prev) => ({
-      ...prev,
-      hero: {
-        title: profile.businessType
-          ? `Welcome to ${profile.businessType.charAt(0).toUpperCase() + profile.businessType.slice(1)}`
-          : "Welcome to Your Business",
-        subtitle: profile.uniqueValue || "We'll customize this based on your business",
-        ctaText: profile.goals?.includes("booking")
-          ? "Book Now"
-          : profile.goals?.includes("shop")
-            ? "Shop Now"
-            : "Get Started",
-      },
-      about: {
-        title: "About Us",
-        content: profile.uniqueValue
-          ? `${profile.uniqueValue}. We're dedicated to serving ${profile.targetAudience || "our customers"}.`
-          : "Tell us about your business and we'll create compelling content.",
-      },
-    }))
-  }, [])
 
   return {
     messages,
-    businessProfile,
     websiteData,
     isLoading,
-    currentStage,
     isBuilding,
     sendMessage,
+    fileMap,
+    selectedFile,
+    setSelectedFile,
   }
 }

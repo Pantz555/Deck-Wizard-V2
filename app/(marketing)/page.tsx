@@ -1,82 +1,106 @@
-"use client"
+"use client";
 
-import { useEffect, useState } from "react"
-import { useRouter } from "next/navigation"
-import { createClient } from "@/lib/supabase/client"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Separator } from "@/components/ui/separator"
-import { Palette, Zap, Globe, Check, Star, Sparkles, Wand2, Smartphone, BarChart3 } from "lucide-react"
-import Link from "next/link"
+import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Separator } from "@/components/ui/separator";
+import {
+  Palette,
+  Zap,
+  Globe,
+  Check,
+  Star,
+  Sparkles,
+  Wand2,
+  Smartphone,
+  BarChart3,
+} from "lucide-react";
+import Link from "next/link";
 
 export default function MarketingPage() {
-  const [isLoading, setIsLoading] = useState(true)
-  const router = useRouter()
-  const supabase = createClient()
+  const [isLoading, setIsLoading] = useState(true);
+  const router = useRouter();
+  const supabase = createClient();
 
   useEffect(() => {
     const checkAuth = async () => {
       // Check localStorage first for immediate feedback
-      const authStatus = localStorage.getItem("isAuthenticated") === "true"
+      const authStatus = localStorage.getItem("isAuthenticated") === "true";
 
       if (authStatus) {
         // If user is authenticated, redirect immediately to dashboard
-        router.push("/dashboard")
-        return
+        router.push("/dashboard");
+        return;
       }
 
       try {
         const {
           data: { session },
-        } = await supabase.auth.getSession()
+        } = await supabase.auth.getSession();
 
         if (session?.user) {
           // Update localStorage and redirect to dashboard
-          localStorage.setItem("isAuthenticated", "true")
-          localStorage.setItem("user", JSON.stringify(session.user))
-          router.push("/dashboard")
-          return
+          localStorage.setItem("isAuthenticated", "true");
+          localStorage.setItem("user", JSON.stringify(session.user));
+          router.push("/dashboard");
+          return;
         }
 
-        setIsLoading(false)
+        setIsLoading(false);
       } catch (error) {
-        console.error("Auth check error:", error)
-        setIsLoading(false)
+        console.error("Auth check error:", error);
+        setIsLoading(false);
       }
-    }
+    };
 
-    checkAuth()
+    checkAuth();
 
     // Listen for auth changes
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((event, session) => {
       if (event === "SIGNED_IN" && session) {
-        localStorage.setItem("isAuthenticated", "true")
-        localStorage.setItem("user", JSON.stringify(session.user))
-        router.push("/dashboard")
+        localStorage.setItem("isAuthenticated", "true");
+        localStorage.setItem("user", JSON.stringify(session.user));
+        router.push("/dashboard");
       }
-    })
+    });
 
-    return () => subscription.unsubscribe()
-  }, [router, supabase])
+    return () => subscription.unsubscribe();
+  }, [router, supabase]);
 
   if (isLoading) {
     // Check if user is authenticated during loading
-    const authStatus = localStorage.getItem("isAuthenticated") === "true"
+    const authStatus = localStorage.getItem("isAuthenticated") === "true";
 
     if (authStatus) {
       return (
         <div className="min-h-screen flex items-center justify-center">
           <div className="flex items-center space-x-2">
             <div className="w-4 h-4 bg-purple-600 rounded-full animate-pulse"></div>
-            <div className="w-4 h-4 bg-purple-600 rounded-full animate-pulse" style={{ animationDelay: "0.1s" }}></div>
-            <div className="w-4 h-4 bg-purple-600 rounded-full animate-pulse" style={{ animationDelay: "0.2s" }}></div>
-            <span className="ml-2 text-gray-600">Redirecting to dashboard...</span>
+            <div
+              className="w-4 h-4 bg-purple-600 rounded-full animate-pulse"
+              style={{ animationDelay: "0.1s" }}
+            ></div>
+            <div
+              className="w-4 h-4 bg-purple-600 rounded-full animate-pulse"
+              style={{ animationDelay: "0.2s" }}
+            ></div>
+            <span className="ml-2 text-gray-600">
+              Redirecting to dashboard...
+            </span>
           </div>
         </div>
-      )
+      );
     }
 
     return (
@@ -86,7 +110,7 @@ export default function MarketingPage() {
           <span>Loading...</span>
         </div>
       </div>
-    )
+    );
   }
 
   return (
@@ -117,7 +141,8 @@ export default function MarketingPage() {
             <span className="text-spark-purple"> AI</span>
           </h1>
           <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
-            Create stunning, professional websites in minutes using our AI-powered design system. No coding required.
+            Create stunning, professional websites in minutes using our
+            AI-powered design system. No coding required.
           </p>
           <div className="space-x-4">
             <Button size="lg" asChild>
@@ -138,7 +163,8 @@ export default function MarketingPage() {
               Everything You Need to Build Amazing Websites
             </h2>
             <p className="text-xl text-gray-600 max-w-2xl mx-auto">
-              Powerful features designed to make website creation effortless and enjoyable.
+              Powerful features designed to make website creation effortless and
+              enjoyable.
             </p>
           </div>
 
@@ -150,7 +176,8 @@ export default function MarketingPage() {
                 </div>
                 <CardTitle>Voice-Powered Creation</CardTitle>
                 <CardDescription>
-                  Simply speak your ideas and watch as AI transforms your words into beautiful website designs.
+                  Simply speak your ideas and watch as AI transforms your words
+                  into beautiful website designs.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -162,7 +189,8 @@ export default function MarketingPage() {
                 </div>
                 <CardTitle>Smart Templates</CardTitle>
                 <CardDescription>
-                  Choose from hundreds of professionally designed templates that adapt to your content automatically.
+                  Choose from hundreds of professionally designed templates that
+                  adapt to your content automatically.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -174,7 +202,8 @@ export default function MarketingPage() {
                 </div>
                 <CardTitle>Mobile-First Design</CardTitle>
                 <CardDescription>
-                  Every website is automatically optimized for mobile devices, ensuring perfect performance everywhere.
+                  Every website is automatically optimized for mobile devices,
+                  ensuring perfect performance everywhere.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -186,7 +215,8 @@ export default function MarketingPage() {
                 </div>
                 <CardTitle>Analytics & Insights</CardTitle>
                 <CardDescription>
-                  Track your website's performance with detailed analytics and AI-powered optimization suggestions.
+                  Track your website's performance with detailed analytics and
+                  AI-powered optimization suggestions.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -198,7 +228,8 @@ export default function MarketingPage() {
                 </div>
                 <CardTitle>One-Click Publishing</CardTitle>
                 <CardDescription>
-                  Deploy your website instantly with custom domains, SSL certificates, and global CDN included.
+                  Deploy your website instantly with custom domains, SSL
+                  certificates, and global CDN included.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -210,7 +241,8 @@ export default function MarketingPage() {
                 </div>
                 <CardTitle>Visual Editor</CardTitle>
                 <CardDescription>
-                  Fine-tune every detail with our intuitive drag-and-drop editor and real-time preview.
+                  Fine-tune every detail with our intuitive drag-and-drop editor
+                  and real-time preview.
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -221,14 +253,17 @@ export default function MarketingPage() {
       {/* Features */}
       <section className="py-16 px-4">
         <div className="container mx-auto">
-          <h2 className="text-3xl font-bold text-center mb-12">Why Choose Spark?</h2>
+          <h2 className="text-3xl font-bold text-center mb-12">
+            Why Choose Spark?
+          </h2>
           <div className="grid md:grid-cols-3 gap-8">
             <Card>
               <CardHeader>
                 <Globe className="h-12 w-12 text-spark-purple mb-4" />
                 <CardTitle>AI-Powered Design</CardTitle>
                 <CardDescription>
-                  Our AI understands your business and creates custom designs that convert
+                  Our AI understands your business and creates custom designs
+                  that convert
                 </CardDescription>
               </CardHeader>
             </Card>
@@ -237,7 +272,10 @@ export default function MarketingPage() {
               <CardHeader>
                 <BarChart3 className="h-12 w-12 text-spark-purple mb-4" />
                 <CardTitle>Analytics & Insights</CardTitle>
-                <CardDescription>Track performance and get AI-powered suggestions to improve your site</CardDescription>
+                <CardDescription>
+                  Track performance and get AI-powered suggestions to improve
+                  your site
+                </CardDescription>
               </CardHeader>
             </Card>
 
@@ -245,7 +283,10 @@ export default function MarketingPage() {
               <CardHeader>
                 <Palette className="h-12 w-12 text-spark-purple mb-4" />
                 <CardTitle>Easy Customization</CardTitle>
-                <CardDescription>Customize every aspect of your site with our intuitive visual editor</CardDescription>
+                <CardDescription>
+                  Customize every aspect of your site with our intuitive visual
+                  editor
+                </CardDescription>
               </CardHeader>
             </Card>
           </div>
@@ -256,8 +297,12 @@ export default function MarketingPage() {
       <section className="py-20 px-4 bg-gray-50">
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-16">
-            <h2 className="text-4xl font-bold mb-4">Simple, Transparent Pricing</h2>
-            <p className="text-xl text-gray-600">Choose the plan that fits your business needs</p>
+            <h2 className="text-4xl font-bold mb-4">
+              Simple, Transparent Pricing
+            </h2>
+            <p className="text-xl text-gray-600">
+              Choose the plan that fits your business needs
+            </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
@@ -337,7 +382,9 @@ export default function MarketingPage() {
                   </li>
                 </ul>
                 <Link href="/signup" className="block mt-6">
-                  <Button className="w-full bg-purple-600 hover:bg-purple-700">Get Started</Button>
+                  <Button className="w-full bg-purple-600 hover:bg-purple-700">
+                    Get Started
+                  </Button>
                 </Link>
               </CardContent>
             </Card>
@@ -394,7 +441,9 @@ export default function MarketingPage() {
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold mb-4">What Our Customers Say</h2>
-            <p className="text-xl text-gray-600">Join thousands of satisfied business owners</p>
+            <p className="text-xl text-gray-600">
+              Join thousands of satisfied business owners
+            </p>
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
@@ -402,12 +451,15 @@ export default function MarketingPage() {
               <CardContent className="pt-6">
                 <div className="flex mb-4">
                   {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="h-5 w-5 text-yellow-400 fill-current" />
+                    <Star
+                      key={i}
+                      className="h-5 w-5 text-yellow-400 fill-current"
+                    />
                   ))}
                 </div>
                 <p className="text-gray-600 mb-4">
-                  "Spark transformed my bakery's online presence in just 10 minutes. The AI understood exactly what I
-                  needed!"
+                  "Spark transformed my bakery's online presence in just 10
+                  minutes. The AI understood exactly what I needed!"
                 </p>
                 <div className="flex items-center">
                   <div className="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center mr-3">
@@ -425,12 +477,16 @@ export default function MarketingPage() {
               <CardContent className="pt-6">
                 <div className="flex mb-4">
                   {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="h-5 w-5 text-yellow-400 fill-current" />
+                    <Star
+                      key={i}
+                      className="h-5 w-5 text-yellow-400 fill-current"
+                    />
                   ))}
                 </div>
                 <p className="text-gray-600 mb-4">
-                  "As a busy contractor, I needed a website fast. Spark delivered a professional site that brings in new
-                  clients daily."
+                  "As a busy contractor, I needed a website fast. Spark
+                  delivered a professional site that brings in new clients
+                  daily."
                 </p>
                 <div className="flex items-center">
                   <div className="w-10 h-10 bg-blue-100 rounded-full flex items-center justify-center mr-3">
@@ -438,7 +494,9 @@ export default function MarketingPage() {
                   </div>
                   <div>
                     <p className="font-semibold">Mike Rodriguez</p>
-                    <p className="text-sm text-gray-500">Rodriguez Construction</p>
+                    <p className="text-sm text-gray-500">
+                      Rodriguez Construction
+                    </p>
                   </div>
                 </div>
               </CardContent>
@@ -448,12 +506,15 @@ export default function MarketingPage() {
               <CardContent className="pt-6">
                 <div className="flex mb-4">
                   {[...Array(5)].map((_, i) => (
-                    <Star key={i} className="h-5 w-5 text-yellow-400 fill-current" />
+                    <Star
+                      key={i}
+                      className="h-5 w-5 text-yellow-400 fill-current"
+                    />
                   ))}
                 </div>
                 <p className="text-gray-600 mb-4">
-                  "The voice interface is incredible. I just talked about my yoga studio and got a beautiful,
-                  professional website."
+                  "The voice interface is incredible. I just talked about my
+                  yoga studio and got a beautiful, professional website."
                 </p>
                 <div className="flex items-center">
                   <div className="w-10 h-10 bg-green-100 rounded-full flex items-center justify-center mr-3">
@@ -473,12 +534,18 @@ export default function MarketingPage() {
       {/* CTA Section */}
       <section className="py-20 bg-gradient-to-r from-purple-600 to-blue-600">
         <div className="container mx-auto px-4 text-center">
-          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">Ready to Build Your Dream Website?</h2>
+          <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
+            Ready to Build Your Dream Website?
+          </h2>
           <p className="text-xl text-purple-100 mb-8 max-w-2xl mx-auto">
-            Join thousands of creators who are already building amazing websites with Spark.
+            Join thousands of creators who are already building amazing websites
+            with Spark.
           </p>
           <Link href="/signup">
-            <Button size="lg" className="bg-white text-purple-600 hover:bg-gray-100 px-8 py-3">
+            <Button
+              size="lg"
+              className="bg-white text-purple-600 hover:bg-gray-100 px-8 py-3"
+            >
               Start Building Now
               <Zap className="ml-2 h-5 w-5" />
             </Button>
@@ -490,7 +557,9 @@ export default function MarketingPage() {
       <section className="py-16 px-4 bg-spark-purple text-white">
         <div className="container mx-auto text-center">
           <h2 className="text-3xl font-bold mb-4">Ready to Get Started?</h2>
-          <p className="text-xl mb-8 opacity-90">Join thousands of businesses already using Spark to grow online</p>
+          <p className="text-xl mb-8 opacity-90">
+            Join thousands of businesses already using Spark to grow online
+          </p>
           <Button size="lg" variant="secondary" asChild>
             <Link href="/signup">Create Your First Site</Link>
           </Button>
@@ -509,7 +578,8 @@ export default function MarketingPage() {
                 <span className="text-xl font-bold">Spark</span>
               </div>
               <p className="text-gray-400">
-                AI-powered website creation that transforms your voice into stunning professional websites.
+                AI-powered website creation that transforms your voice into
+                stunning professional websites.
               </p>
             </div>
 
@@ -611,5 +681,5 @@ export default function MarketingPage() {
         </div>
       </footer>
     </div>
-  )
+  );
 }
