@@ -20,23 +20,35 @@ export function CodeViewer({
     <div
       style={{
         height,
-        borderRadius: 12,
+        borderRadius: 0,
         overflow: "hidden",
-        boxShadow: "0 2px 16px #0001",
       }}
+      className="bg-white"
     >
       <MonacoEditor
         height="100%"
         defaultLanguage={language}
         value={code}
-        theme="vs-dark"
+        theme="vs"
         options={{
           readOnly: true,
-          fontSize: 16,
+          fontSize: 14,
+          lineHeight: 22,
           minimap: { enabled: false },
           scrollBeyondLastLine: false,
           wordWrap: "on",
           smoothScrolling: true,
+          padding: { top: 16, bottom: 16 },
+          lineNumbers: "on",
+          renderLineHighlight: "line",
+          selectionHighlight: false,
+          occurrencesHighlight: "off",
+          renderWhitespace: "none",
+          fontFamily:
+            "'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace",
+          fontLigatures: true,
+          cursorBlinking: "smooth",
+          cursorSmoothCaretAnimation: "on",
         }}
       />
     </div>
