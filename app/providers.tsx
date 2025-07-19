@@ -1,8 +1,9 @@
-"use client"
+"use client";
 
-import type React from "react"
-import { ThemeProvider } from "@/components/theme-provider"
-import { TooltipProvider } from "@/components/ui/tooltip"
+import type React from "react";
+import { ThemeProvider } from "@/components/theme-provider";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import { Toaster } from "sonner";
 
 // In a real app, you would import and wrap other providers here, for example:
 // import { AuthProvider } from '@/context/auth-context';
@@ -14,10 +15,12 @@ export function Providers({ children }: { children: React.ReactNode }) {
       <TooltipProvider>
         {/* <AuthProvider> */}
         {/*   <ProjectProvider> */}
+
         {children}
         {/*   </ProjectProvider> */}
         {/* </AuthProvider> */}
+        <Toaster position="bottom-right" richColors />
       </TooltipProvider>
     </ThemeProvider>
-  )
+  );
 }

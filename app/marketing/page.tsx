@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -25,94 +24,9 @@ import {
   BarChart3,
 } from "lucide-react";
 import Link from "next/link";
+import { LoadingSpinner } from "@/components/ui/LoadingSpinner";
 
 export default function MarketingPage() {
-  const [isLoading, setIsLoading] = useState(true);
-  const router = useRouter();
-  const supabase = createClient();
-
-  useEffect(() => {
-    const checkAuth = async () => {
-      // Check localStorage first for immediate feedback
-      const authStatus = localStorage.getItem("isAuthenticated") === "true";
-
-      if (authStatus) {
-        // If user is authenticated, redirect immediately to dashboard
-        router.push("/dashboard");
-        return;
-      }
-
-      try {
-        const {
-          data: { session },
-        } = await supabase.auth.getSession();
-
-        if (session?.user) {
-          // Update localStorage and redirect to dashboard
-          localStorage.setItem("isAuthenticated", "true");
-          localStorage.setItem("user", JSON.stringify(session.user));
-          router.push("/dashboard");
-          return;
-        }
-
-        setIsLoading(false);
-      } catch (error) {
-        console.error("Auth check error:", error);
-        setIsLoading(false);
-      }
-    };
-
-    checkAuth();
-
-    // Listen for auth changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === "SIGNED_IN" && session) {
-        localStorage.setItem("isAuthenticated", "true");
-        localStorage.setItem("user", JSON.stringify(session.user));
-        router.push("/dashboard");
-      }
-    });
-
-    return () => subscription.unsubscribe();
-  }, [router, supabase]);
-
-  if (isLoading) {
-    // Check if user is authenticated during loading
-    const authStatus = localStorage.getItem("isAuthenticated") === "true";
-
-    if (authStatus) {
-      return (
-        <div className="min-h-screen flex items-center justify-center">
-          <div className="flex items-center space-x-2">
-            <div className="w-4 h-4 bg-purple-600 rounded-full animate-pulse"></div>
-            <div
-              className="w-4 h-4 bg-purple-600 rounded-full animate-pulse"
-              style={{ animationDelay: "0.1s" }}
-            ></div>
-            <div
-              className="w-4 h-4 bg-purple-600 rounded-full animate-pulse"
-              style={{ animationDelay: "0.2s" }}
-            ></div>
-            <span className="ml-2 text-gray-600">
-              Redirecting to dashboard...
-            </span>
-          </div>
-        </div>
-      );
-    }
-
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="flex items-center space-x-2">
-          <Sparkles className="h-6 w-6 animate-spin text-purple-600" />
-          <span>Loading...</span>
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-blue-50">
       {/* Header */}
@@ -134,31 +48,57 @@ export default function MarketingPage() {
       </header>
 
       {/* Hero Section */}
-      <section className="py-20 px-4">
-        <div className="container mx-auto text-center">
-          <h1 className="text-5xl font-bold text-gray-900 mb-6">
+      <section className="py-20 px-4 bg-gradient-to-br from-indigo-50 via-purple-50 to-pink-50 relative overflow-hidden">
+        {/* Subtle background pattern */}
+        <div className="absolute inset-0 bg-gradient-to-r from-purple-100/20 to-blue-100/20"></div>
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_50%_50%,rgba(139,92,246,0.1),transparent_50%)]"></div>
+
+        <div className="container mx-auto text-center relative z-10">
+          <div className="inline-flex items-center px-4 py-2 bg-white/70 backdrop-blur-sm rounded-full border border-purple-200/50 mb-6">
+            <Sparkles className="h-4 w-4 text-purple-600 mr-2" />
+            <span className="text-sm font-medium text-purple-700">
+              AI-Powered Website Builder
+            </span>
+          </div>
+
+          <h1 className="text-5xl lg:text-6xl font-bold text-gray-900 mb-6 leading-tight">
             Build Beautiful Websites with
-            <span className="text-spark-purple"> AI</span>
+            <span className="bg-gradient-to-r from-purple-600 to-blue-600 bg-clip-text text-transparent">
+              {" "}
+              AI
+            </span>
           </h1>
-          <p className="text-xl text-gray-600 mb-8 max-w-2xl mx-auto">
+          <p className="text-xl text-gray-700 mb-8 max-w-2xl mx-auto leading-relaxed">
             Create stunning, professional websites in minutes using our
             AI-powered design system. No coding required.
           </p>
-          <div className="space-x-4">
-            <Button size="lg" asChild>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button
+              size="lg"
+              className="bg-gradient-to-r from-purple-600 to-blue-600 hover:from-purple-700 hover:to-blue-700 px-8"
+              asChild
+            >
               <Link href="/signup">Start Building Free</Link>
             </Button>
-            <Button size="lg" variant="outline" asChild>
-              <Link href="/login">Sign In</Link>
+            <Button
+              size="lg"
+              variant="outline"
+              className="border-purple-200 text-purple-700 hover:bg-purple-50"
+              asChild
+            >
+              <Link href="/login">Watch Demo</Link>
             </Button>
           </div>
         </div>
       </section>
 
       {/* Features Section */}
-      <section className="py-20 bg-white">
+      <section className="py-20 bg-gradient-to-b from-white to-gray-50/50">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
+            <div className="inline-flex items-center px-3 py-1 bg-purple-100/70 rounded-full text-purple-700 text-sm font-medium mb-4">
+              ✨ Powerful Features
+            </div>
             <h2 className="text-3xl sm:text-4xl font-bold text-gray-900 mb-4">
               Everything You Need to Build Amazing Websites
             </h2>
@@ -169,78 +109,86 @@ export default function MarketingPage() {
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
+            <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-white to-purple-50/30 hover:scale-105">
               <CardHeader>
-                <div className="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-purple-100 to-purple-200 rounded-lg flex items-center justify-center mb-4">
                   <Wand2 className="h-6 w-6 text-purple-600" />
                 </div>
-                <CardTitle>Voice-Powered Creation</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-gray-900">
+                  Voice-Powered Creation
+                </CardTitle>
+                <CardDescription className="text-gray-600">
                   Simply speak your ideas and watch as AI transforms your words
                   into beautiful website designs.
                 </CardDescription>
               </CardHeader>
             </Card>
 
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
+            <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-white to-blue-50/30 hover:scale-105">
               <CardHeader>
-                <div className="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-blue-100 to-blue-200 rounded-lg flex items-center justify-center mb-4">
                   <Sparkles className="h-6 w-6 text-blue-600" />
                 </div>
-                <CardTitle>Smart Templates</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-gray-900">Smart Templates</CardTitle>
+                <CardDescription className="text-gray-600">
                   Choose from hundreds of professionally designed templates that
                   adapt to your content automatically.
                 </CardDescription>
               </CardHeader>
             </Card>
 
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
+            <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-white to-green-50/30 hover:scale-105">
               <CardHeader>
-                <div className="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-green-100 to-green-200 rounded-lg flex items-center justify-center mb-4">
                   <Smartphone className="h-6 w-6 text-green-600" />
                 </div>
-                <CardTitle>Mobile-First Design</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-gray-900">
+                  Mobile-First Design
+                </CardTitle>
+                <CardDescription className="text-gray-600">
                   Every website is automatically optimized for mobile devices,
                   ensuring perfect performance everywhere.
                 </CardDescription>
               </CardHeader>
             </Card>
 
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
+            <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-white to-orange-50/30 hover:scale-105">
               <CardHeader>
-                <div className="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-orange-100 to-orange-200 rounded-lg flex items-center justify-center mb-4">
                   <BarChart3 className="h-6 w-6 text-orange-600" />
                 </div>
-                <CardTitle>Analytics & Insights</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-gray-900">
+                  Analytics & Insights
+                </CardTitle>
+                <CardDescription className="text-gray-600">
                   Track your website's performance with detailed analytics and
                   AI-powered optimization suggestions.
                 </CardDescription>
               </CardHeader>
             </Card>
 
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
+            <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-white to-pink-50/30 hover:scale-105">
               <CardHeader>
-                <div className="w-12 h-12 bg-pink-100 rounded-lg flex items-center justify-center mb-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-pink-100 to-pink-200 rounded-lg flex items-center justify-center mb-4">
                   <Globe className="h-6 w-6 text-pink-600" />
                 </div>
-                <CardTitle>One-Click Publishing</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-gray-900">
+                  One-Click Publishing
+                </CardTitle>
+                <CardDescription className="text-gray-600">
                   Deploy your website instantly with custom domains, SSL
                   certificates, and global CDN included.
                 </CardDescription>
               </CardHeader>
             </Card>
 
-            <Card className="border-0 shadow-lg hover:shadow-xl transition-shadow">
+            <Card className="border-0 shadow-lg hover:shadow-xl transition-all duration-300 bg-gradient-to-br from-white to-indigo-50/30 hover:scale-105">
               <CardHeader>
-                <div className="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mb-4">
+                <div className="w-12 h-12 bg-gradient-to-br from-indigo-100 to-indigo-200 rounded-lg flex items-center justify-center mb-4">
                   <Palette className="h-6 w-6 text-indigo-600" />
                 </div>
-                <CardTitle>Visual Editor</CardTitle>
-                <CardDescription>
+                <CardTitle className="text-gray-900">Visual Editor</CardTitle>
+                <CardDescription className="text-gray-600">
                   Fine-tune every detail with our intuitive drag-and-drop editor
                   and real-time preview.
                 </CardDescription>
@@ -294,7 +242,7 @@ export default function MarketingPage() {
       </section>
 
       {/* Pricing Section */}
-      <section className="py-20 px-4 bg-gray-50">
+      <section className="py-20 px-4 bg-gradient-to-b from-gray-50/50 to-purple-50/30">
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold mb-4">
@@ -437,7 +385,7 @@ export default function MarketingPage() {
       </section>
 
       {/* Testimonials Section */}
-      <section className="py-20 px-4 bg-white">
+      <section className="py-20 px-4 bg-gradient-to-b from-white to-blue-50/30">
         <div className="container mx-auto max-w-6xl">
           <div className="text-center mb-16">
             <h2 className="text-4xl font-bold mb-4">What Our Customers Say</h2>
@@ -532,8 +480,9 @@ export default function MarketingPage() {
       </section>
 
       {/* CTA Section */}
-      <section className="py-20 bg-gradient-to-r from-purple-600 to-blue-600">
-        <div className="container mx-auto px-4 text-center">
+      <section className="py-20 bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 relative overflow-hidden">
+        <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.1),transparent_50%)]"></div>
+        <div className="container mx-auto px-4 text-center relative z-10">
           <h2 className="text-3xl sm:text-4xl font-bold text-white mb-4">
             Ready to Build Your Dream Website?
           </h2>
@@ -544,7 +493,7 @@ export default function MarketingPage() {
           <Link href="/signup">
             <Button
               size="lg"
-              className="bg-white text-purple-600 hover:bg-gray-100 px-8 py-3"
+              className="bg-white text-purple-600 hover:bg-gray-100 px-8 py-3 shadow-lg hover:shadow-xl transition-all duration-300"
             >
               Start Building Now
               <Zap className="ml-2 h-5 w-5" />

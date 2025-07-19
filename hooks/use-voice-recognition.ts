@@ -1,17 +1,27 @@
 "use client"
 
 import { useState, useEffect, useCallback } from "react"
-import type SpeechRecognition from "speech-recognition"
+
+// Extend Window interface to include SpeechRecognition
+declare global {
+  interface Window {
+    SpeechRecognition: any;
+    webkitSpeechRecognition: any;
+  }
+}
 
 export function useVoiceRecognition() {
   const [isListening, setIsListening] = useState(false)
   const [transcript, setTranscript] = useState("")
-  const [recognition, setRecognition] = useState<SpeechRecognition | null>(null)
+  const [interimTranscript, setInterimTranscript] = useState("")
+  const [recognition, setRecognition] = useState<any>(null)
   const [isSupported, setIsSupported] = useState(false)
 
   useEffect(() => {
     if (typeof window !== "undefined") {
       const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition
+
+      console.log("SpeechRecognition available:", !!SpeechRecognition)
 
       if (SpeechRecognition) {
         setIsSupported(true)
@@ -21,22 +31,26 @@ export function useVoiceRecognition() {
         recognitionInstance.interimResults = true
         recognitionInstance.lang = "en-US"
 
-        recognitionInstance.onresult = (event) => {
+        recognitionInstance.onresult = (event: any) => {
           let finalTranscript = ""
+          let interimTranscript = ""
 
           for (let i = event.resultIndex; i < event.results.length; i++) {
-            const transcript = event.results[i][0].transcript
+            const transcriptPart = event.results[i][0].transcript
             if (event.results[i].isFinal) {
-              finalTranscript += transcript
+              finalTranscript += transcriptPart
+            } else {
+              interimTranscript += transcriptPart
             }
           }
 
           if (finalTranscript) {
-            setTranscript(finalTranscript)
+            setTranscript(prev => prev + finalTranscript)
           }
+          setInterimTranscript(interimTranscript)
         }
 
-        recognitionInstance.onerror = (event) => {
+        recognitionInstance.onerror = (event: any) => {
           console.error("Speech recognition error:", event.error)
           setIsListening(false)
         }
@@ -46,6 +60,9 @@ export function useVoiceRecognition() {
         }
 
         setRecognition(recognitionInstance)
+      } else {
+        console.log("Speech recognition not supported in this browser")
+        setIsSupported(false)
       }
     }
   }, [])
@@ -53,6 +70,7 @@ export function useVoiceRecognition() {
   const startListening = useCallback(() => {
     if (recognition && !isListening) {
       setTranscript("")
+      setInterimTranscript("")
       setIsListening(true)
       recognition.start()
     }
@@ -65,11 +83,23 @@ export function useVoiceRecognition() {
     }
   }, [recognition, isListening])
 
+  const clearTranscript = useCallback(() => {
+    setTranscript("")
+    setInterimTranscript("")
+  }, [])
+
+  const getCurrentTranscript = useCallback(() => {
+    return transcript + interimTranscript
+  }, [transcript, interimTranscript])
+
   return {
     isListening,
     transcript,
+    interimTranscript,
+    getCurrentTranscript,
     startListening,
     stopListening,
+    clearTranscript,
     isSupported,
   }
 }

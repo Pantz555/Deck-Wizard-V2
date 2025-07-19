@@ -1,43 +1,79 @@
-"use client"
-import { useEffect, useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Menu, Eye, Monitor, Tablet, Smartphone, ZoomIn, ZoomOut, LogOut } from "lucide-react"
+"use client";
+import { useEffect, useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Menu,
+  Eye,
+  Monitor,
+  Tablet,
+  Smartphone,
+  ZoomIn,
+  ZoomOut,
+  LogOut,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import Link from "next/link"
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import Link from "next/link";
+import { supabase } from "@/lib/supabase/client";
+import { toast } from "sonner";
 
 export function AppHeader({
   isLeftSidebarOpen,
   setIsLeftSidebarOpen,
-}: { isLeftSidebarOpen: boolean; setIsLeftSidebarOpen: (isOpen: boolean) => void }) {
-  const [isAuthenticated, setIsAuthenticated] = useState(false)
-  const [user, setUser] = useState<any>(null)
+}: {
+  isLeftSidebarOpen: boolean;
+  setIsLeftSidebarOpen: (isOpen: boolean) => void;
+}) {
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [user, setUser] = useState<any>(null);
 
   useEffect(() => {
-    const authStatus = localStorage.getItem("isAuthenticated") === "true"
-    const userData = localStorage.getItem("user")
-
-    setIsAuthenticated(authStatus)
-    if (userData) {
-      try {
-        setUser(JSON.parse(userData))
-      } catch (error) {
-        console.error("Error parsing user data:", error)
+    // Get user from Supabase session
+    const getUser = async () => {
+      const { data, error } = await supabase.auth.getUser();
+      if (data?.user) {
+        setIsAuthenticated(true);
+        setUser(data.user);
+      } else {
+        setIsAuthenticated(false);
+        setUser(null);
       }
-    }
-  }, [])
+    };
+    getUser();
 
-  const handleLogout = () => {
-    localStorage.removeItem("isAuthenticated")
-    localStorage.removeItem("user")
-    window.location.href = "/marketing"
-  }
+    // Listen for auth state changes
+    const { data: listener } = supabase.auth.onAuthStateChange(() => {
+      getUser();
+    });
+    return () => {
+      listener?.subscription.unsubscribe();
+    };
+  }, []);
+
+  const handleLogout = async () => {
+    const { error } = await supabase.auth.signOut();
+
+    if (error) {
+      toast.error("Logout failed. Please try again.");
+    } else {
+      toast.success("Logged out successfully.");
+      window.location.href = "/marketing";
+    }
+  };
+
+  // Get name and avatar (if available)
+  const displayName =
+    user?.user_metadata?.full_name ||
+    user?.user_metadata?.name ||
+    user?.email?.split("@")[0] ||
+    "User";
+  const avatarUrl = user?.user_metadata?.avatar_url || "";
 
   return (
     <header className="flex h-16 items-center justify-between border-b bg-warm-white px-4 md:px-6 shrink-0">
@@ -88,16 +124,19 @@ export function AppHeader({
             <DropdownMenuTrigger asChild>
               <Button variant="ghost" size="icon" className="ml-2">
                 <Avatar className="h-8 w-8">
-                  <AvatarImage src="https://github.com/shadcn.png" alt="User" />
-                  <AvatarFallback>
-                    {user?.user_metadata?.business_name?.charAt(0) || user?.email?.charAt(0) || "U"}
-                  </AvatarFallback>
+                  {avatarUrl ? (
+                    <AvatarImage src={avatarUrl} alt={displayName} />
+                  ) : (
+                    <AvatarFallback>
+                      {displayName.charAt(0).toUpperCase()}
+                    </AvatarFallback>
+                  )}
                 </Avatar>
               </Button>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-56">
               <div className="px-2 py-1.5">
-                <p className="text-sm font-medium">{user?.user_metadata?.business_name || "User"}</p>
+                <p className="text-sm font-medium">{displayName}</p>
                 <p className="text-xs text-muted-foreground">{user?.email}</p>
               </div>
               <DropdownMenuSeparator />
@@ -117,5 +156,5 @@ export function AppHeader({
         )}
       </div>
     </header>
-  )
+  );
 }

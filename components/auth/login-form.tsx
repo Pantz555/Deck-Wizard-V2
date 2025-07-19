@@ -1,104 +1,117 @@
-"use client"
+"use client";
 
-import type React from "react"
+import { useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Eye, EyeOff, Loader2 } from "lucide-react";
+import Link from "next/link";
+import { login } from "@/lib/supabase/auth";
+import { toast } from "sonner";
+import { AlertMessage } from "../ui/AlertMessage";
 
-import { useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import { Eye, EyeOff, Loader2 } from "lucide-react"
-import Link from "next/link"
+type AlertType = "success" | "error" | "info";
+
+interface AlertState {
+  show: boolean;
+  type: AlertType;
+  message: string;
+  title?: string;
+}
 
 export function LoginForm() {
-  const [email, setEmail] = useState("demo@spark.com")
-  const [password, setPassword] = useState("demo123")
-  const [showPassword, setShowPassword] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const [message, setMessage] = useState("")
-  const [messageType, setMessageType] = useState<"success" | "error" | "">("")
+  const [email, setEmail] = useState("demo@spark.com");
+  const [password, setPassword] = useState("demo123");
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [alert, setAlert] = useState<AlertState>({
+    show: false,
+    type: "info",
+    message: "",
+  });
 
-  const router = useRouter()
-  const searchParams = useSearchParams()
+  const router = useRouter();
+  const searchParams = useSearchParams();
+
+  const showAlert = (type: AlertType, message: string, title?: string) => {
+    setAlert({
+      show: true,
+      type,
+      message,
+      title,
+    });
+  };
+
+  const hideAlert = () => {
+    setAlert((prev) => ({ ...prev, show: false }));
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsLoading(true)
-    setMessage("")
+    e.preventDefault();
+    setIsLoading(true);
+    hideAlert();
 
-    // Simulate login process
-    setTimeout(() => {
-      if (email === "demo@spark.com" && password === "demo123") {
-        // Set auth state
-        localStorage.setItem("isAuthenticated", "true")
-        localStorage.setItem(
-          "user",
-          JSON.stringify({
-            email: "demo@spark.com",
-            name: "Demo User",
-          }),
-        )
+    try {
+      const result = await login(email, password);
 
-        setMessage("Login successful! Redirecting...")
-        setMessageType("success")
+      if (result.type === "success") {
+        showAlert(
+          "success",
+          "Login successful! Redirecting to dashboard...",
+          "Welcome Back!"
+        );
+        toast.success(result.message || "Login successful!");
 
-        // Redirect after success message
         setTimeout(() => {
-          const redirectTo = searchParams.get("redirectTo") || "/dashboard"
-          router.push(redirectTo)
-        }, 1500)
+          const redirectTo = searchParams.get("redirectTo") || "/dashboard";
+          router.push(redirectTo);
+        }, 1200);
       } else {
-        setMessage("Invalid email or password")
-        setMessageType("error")
+        showAlert(
+          "error",
+          result.message || "Invalid email or password. Please try again.",
+          "Login Failed"
+        );
       }
-      setIsLoading(false)
-    }, 1000)
-  }
-
-  const handleDemoLogin = () => {
-    setEmail("demo@spark.com")
-    setPassword("demo123")
-
-    // Auto-submit after setting values
-    setTimeout(() => {
-      localStorage.setItem("isAuthenticated", "true")
-      localStorage.setItem(
-        "user",
-        JSON.stringify({
-          email: "demo@spark.com",
-          name: "Demo User",
-        }),
-      )
-
-      setMessage("Demo login successful! Redirecting...")
-      setMessageType("success")
-
-      setTimeout(() => {
-        const redirectTo = searchParams.get("redirectTo") || "/dashboard"
-        router.push(redirectTo)
-      }, 1500)
-    }, 100)
-  }
+    } catch (error) {
+      showAlert(
+        "error",
+        "An unexpected error occurred. Please check your connection and try again.",
+        "Connection Error"
+      );
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   return (
-    <Card className="w-full">
+    <Card className="w-full max-w-md mx-auto shadow-xl border-0 bg-gradient-to-br from-white via-slate-50 to-blue-50">
       <CardHeader>
-        <CardTitle>Sign In</CardTitle>
+        <CardTitle className="text-2xl font-bold text-center text-primary mb-2">
+          Sign In
+        </CardTitle>
+        <p className="text-center text-muted-foreground text-sm">
+          Welcome back! Enter your credentials to access your account.
+        </p>
       </CardHeader>
-      <CardContent className="space-y-4">
-        {message && (
-          <Alert className={messageType === "success" ? "border-green-200 bg-green-50" : "border-red-200 bg-red-50"}>
-            <AlertDescription className={messageType === "success" ? "text-green-800" : "text-red-800"}>
-              {message}
-            </AlertDescription>
-          </Alert>
-        )}
+      <CardContent className="space-y-5">
+        {/* Alert Message */}
+        <AlertMessage
+          type={alert.type}
+          title={alert.title}
+          message={alert.message}
+          isVisible={alert.show}
+          onClose={hideAlert}
+          className="mb-4"
+        />
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor="email" className="font-medium">
+              Email <span className="text-red-500">*</span>
+            </Label>
             <Input
               id="email"
               type="email"
@@ -106,11 +119,15 @@ export function LoginForm() {
               onChange={(e) => setEmail(e.target.value)}
               placeholder="Enter your email"
               required
+              className="focus:ring-primary"
+              disabled={isLoading}
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="password">Password</Label>
+            <Label htmlFor="password" className="font-medium">
+              Password <span className="text-red-500">*</span>
+            </Label>
             <div className="relative">
               <Input
                 id="password"
@@ -119,6 +136,8 @@ export function LoginForm() {
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="Enter your password"
                 required
+                className="pr-10 focus:ring-primary"
+                disabled={isLoading}
               />
               <Button
                 type="button"
@@ -126,38 +145,38 @@ export function LoginForm() {
                 size="icon"
                 className="absolute right-0 top-0 h-full px-3 py-2 hover:bg-transparent"
                 onClick={() => setShowPassword(!showPassword)}
+                tabIndex={-1}
+                disabled={isLoading}
               >
-                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" />
+                ) : (
+                  <Eye className="h-4 w-4" />
+                )}
               </Button>
             </div>
           </div>
 
-          <Button type="submit" className="w-full" disabled={isLoading}>
+          <Button
+            type="submit"
+            className="w-full font-semibold tracking-wide"
+            disabled={isLoading}
+          >
             {isLoading && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            Sign In
+            {isLoading ? "Signing In..." : "Sign In"}
           </Button>
         </form>
 
-        <div className="relative">
-          <div className="absolute inset-0 flex items-center">
-            <span className="w-full border-t" />
-          </div>
-          <div className="relative flex justify-center text-xs uppercase">
-            <span className="bg-background px-2 text-muted-foreground">Or</span>
-          </div>
-        </div>
-
-        <Button type="button" variant="outline" className="w-full bg-transparent" onClick={handleDemoLogin}>
-          Demo Login (Skip Authentication)
-        </Button>
-
-        <div className="text-center text-sm">
+        <div className="text-center text-sm pt-2">
           <span className="text-muted-foreground">Don't have an account? </span>
-          <Link href="/signup" className="text-primary hover:underline">
+          <Link
+            href="/signup"
+            className="text-primary hover:underline font-medium"
+          >
             Sign up
           </Link>
         </div>
       </CardContent>
     </Card>
-  )
+  );
 }
