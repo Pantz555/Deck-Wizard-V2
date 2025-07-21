@@ -7,6 +7,9 @@ import { useTabs } from "@/hooks/useTabs";
 import { useFolderState } from "@/hooks/useFolderState";
 import { useResizablePanels } from "@/hooks/useResizablePanels";
 import { buildFileTree } from "@/lib/utils/fileTreeUtils";
+import { useRouter } from "next/navigation";
+import { createProject, getProject } from "@/lib/actions/projects"; // Import getProject
+import { supabase } from "@/lib/supabase/client";
 
 // Component imports
 import { ChatInterface } from "./ai-voice-interface/ChatInterface";
@@ -15,10 +18,11 @@ import { TabBar } from "./ai-voice-interface/TabBar";
 import { CodePreviewArea } from "./ai-voice-interface/CodePreviewArea";
 import { InitialInputInterface } from "./ai-voice-interface/InitialInputInterface";
 
-export function AIVoiceInterface() {
+export function AIVoiceInterface({ projectId }: { projectId?: string }) {
   const [inputText, setInputText] = useState("");
   const [showChatInterface, setShowChatInterface] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const router = useRouter();
 
   // Hooks
   const {
@@ -52,6 +56,8 @@ export function AIVoiceInterface() {
     handleTabSelect,
   } = useTabs({ selectedFile });
 
+  console.log("fileMap from useAIWebsiteBuilder", fileMap);
+
   // Auto-resize textarea
   useEffect(() => {
     const textarea = textareaRef.current;
@@ -61,23 +67,81 @@ export function AIVoiceInterface() {
     }
   }, [inputText, transcript, isListening]);
 
+  // Add user fetching logic
+  const [userId, setUserId] = useState<string | null>(null);
+  useEffect(() => {
+    supabase.auth
+      .getUser()
+      .then(({ data }) => setUserId(data?.user?.id ?? null));
+  }, []);
+
+  // Add these states
+  const [projectLoaded, setProjectLoaded] = useState(false);
+  const [dbFileMap, setDbFileMap] = useState<any>({});
+  const [dbFileTree, setDbFileTree] = useState<any>(null);
+  const [pendingPrompt, setPendingPrompt] = useState<string | null>(null);
+
+  // Replace the direct Supabase call with the server action
+  useEffect(() => {
+    if (projectId) {
+      const fetchProject = async () => {
+        try {
+          const projectData = await getProject(projectId);
+
+          // Parse code if it's a string
+          let code = projectData.code;
+          if (typeof code === "string") {
+            try {
+              code = JSON.parse(code);
+            } catch {
+              code = {};
+            }
+          }
+
+          setDbFileMap(code || {});
+          setDbFileTree(projectData.file_tree || null);
+
+          // Set show chat interface if project has initial prompt
+          if (projectData.initial_prompt) {
+            setShowChatInterface(true);
+          }
+        } catch (error) {
+          console.error("Failed to fetch project:", error);
+          // Optionally redirect to /create if project not found
+          router.push("/create");
+        } finally {
+          setProjectLoaded(true);
+        }
+      };
+
+      fetchProject();
+    } else {
+      setProjectLoaded(true);
+    }
+  }, [projectId, router]);
+
+  const fileTree = projectId ? dbFileTree : buildFileTree(fileMap);
+  const hasCode = projectId
+    ? Object.keys(dbFileMap).length > 0
+    : Object.keys(fileMap).length > 0;
+  const codeMap = projectId ? dbFileMap : fileMap;
+
   // Handlers
   const handleSendMessage = async () => {
     const messageText = isListening ? getCurrentTranscript() : inputText;
-    if (messageText.trim()) {
-      if (!showChatInterface) {
-        setShowChatInterface(true);
-      }
+    if (!messageText.trim()) return;
 
-      // Stop listening if currently recording
-      if (isListening) {
-        stopListening();
-      }
-
+    if (!projectId && userId) {
+      // First prompt: send message, then wait for fileMap update
       await sendMessage(messageText);
-      setInputText("");
-      clearTranscript();
+      setPendingPrompt(messageText); // Mark that we want to create a project after fileMap updates
+      return;
     }
+
+    // If projectId exists, just send message as usual
+    await sendMessage(messageText);
+    setInputText("");
+    clearTranscript();
   };
 
   const handleKeyPress = (e: React.KeyboardEvent) => {
@@ -116,12 +180,43 @@ export function AIVoiceInterface() {
     handleFileSelect(path);
   };
 
-  // Build file tree
-  const fileTree = buildFileTree(fileMap);
-  const hasCode = Object.keys(fileMap).length > 0;
+  useEffect(() => {
+    if (
+      pendingPrompt &&
+      Object.keys(fileMap).length > 0 &&
+      fileTree &&
+      userId
+    ) {
+      // Only run once per prompt
+      (async () => {
+        try {
+          const newProjectId = await createProject({
+            name: "My Project",
+            prompt: pendingPrompt,
+            code: fileMap,
+            fileTree: fileTree,
+            user_id: userId,
+          });
+          setPendingPrompt(null);
+          router.replace(`/create/${newProjectId}`);
+        } catch (error) {
+          console.error("Failed to create project:", error);
+          setPendingPrompt(null);
+        }
+      })();
+    }
+  }, [pendingPrompt, fileMap, fileTree, userId, router]);
+
+  if (!projectLoaded) {
+    return (
+      <div className="flex items-center justify-center h-screen">
+        <div className="animate-spin rounded-full h-16 w-16 border-b-2 border-purple-600"></div>
+      </div>
+    );
+  }
 
   // Show chat + code interface after first message or when code exists
-  if (showChatInterface || hasCode) {
+  if (projectId) {
     return (
       <div className="flex w-full h-screen  bg-gradient-to-br from-slate-50 to-blue-50">
         {/* Chat Interface - Left Side */}
@@ -171,7 +266,7 @@ export function AIVoiceInterface() {
                   <CodePreviewArea
                     hasCode={hasCode}
                     activeTab={activeTab}
-                    fileMap={fileMap}
+                    fileMap={codeMap}
                   />
                 </div>
               </div>
@@ -180,7 +275,7 @@ export function AIVoiceInterface() {
             <CodePreviewArea
               hasCode={hasCode}
               activeTab={activeTab}
-              fileMap={fileMap}
+              fileMap={codeMap}
             />
           )}
         </div>

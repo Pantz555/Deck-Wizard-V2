@@ -13,6 +13,19 @@ export function CodePreviewArea({
   activeTab,
   fileMap,
 }: CodePreviewAreaProps) {
+  // Defensive: parse fileMap if it's a string
+  let safeFileMap = fileMap;
+  if (typeof fileMap === "string") {
+    try {
+      safeFileMap = JSON.parse(fileMap);
+    } catch {
+      safeFileMap = {};
+    }
+  }
+
+  console.log("filemap111111111111111111  :", fileMap);
+  console.log("filemap:", safeFileMap);
+
   const getLanguage = (fileName: string) => {
     if (fileName.endsWith(".js") || fileName.endsWith(".jsx"))
       return "javascript";
@@ -51,7 +64,10 @@ export function CodePreviewArea({
     );
   }
 
-  if (!activeTab || !fileMap[activeTab]) {
+  if (
+    !activeTab ||
+    !Object.prototype.hasOwnProperty.call(safeFileMap, activeTab)
+  ) {
     return (
       <div className="flex items-center justify-center h-full bg-gradient-to-br from-slate-50 to-blue-50">
         <div className="text-center p-8">
@@ -69,9 +85,21 @@ export function CodePreviewArea({
     );
   }
 
+  let codeToShow = safeFileMap[activeTab];
+  if (!codeToShow) {
+    // Try to find a key that ends with the activeTab (for example, just the filename)
+    const foundKey = Object.keys(safeFileMap).find(
+      (key) => key === activeTab || key.endsWith("/" + activeTab)
+    );
+    if (foundKey) codeToShow = safeFileMap[foundKey];
+  }
+
+  console.log("activeTab:", activeTab);
+  console.log("fileMap keys:", Object.keys(safeFileMap));
+
   return (
     <CodeViewer
-      code={fileMap[activeTab]}
+      code={codeToShow}
       language={getLanguage(activeTab)}
       height="100%"
     />
