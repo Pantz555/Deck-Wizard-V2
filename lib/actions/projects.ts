@@ -35,10 +35,17 @@ export async function getProject(projectId: string) {
     return data;
 }
 
-export async function updateProject(projectId: string, updates: { code?: any, file_tree?: any, name?: string }) {
+export async function updateProject(projectId: string, updates: {
+    code?: any,
+    file_tree?: any,
+    name?: string
+}) {
     const { data, error } = await supabase
         .from("projects")
-        .update(updates)
+        .update({
+            ...updates,
+            updated_at: new Date().toISOString(), // Track when it was last updated
+        })
         .eq("id", projectId)
         .select()
         .single();

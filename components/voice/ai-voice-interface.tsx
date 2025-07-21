@@ -8,7 +8,11 @@ import { useFolderState } from "@/hooks/useFolderState";
 import { useResizablePanels } from "@/hooks/useResizablePanels";
 import { buildFileTree } from "@/lib/utils/fileTreeUtils";
 import { useRouter } from "next/navigation";
-import { createProject, getProject } from "@/lib/actions/projects"; // Import getProject
+import {
+  createProject,
+  getProject,
+  updateProject,
+} from "@/lib/actions/projects"; // Add updateProject
 import { supabase } from "@/lib/supabase/client";
 
 // Component imports
@@ -55,8 +59,6 @@ export function AIVoiceInterface({ projectId }: { projectId?: string }) {
     handleTabClose,
     handleTabSelect,
   } = useTabs({ selectedFile });
-
-  console.log("fileMap from useAIWebsiteBuilder", fileMap);
 
   // Auto-resize textarea
   useEffect(() => {
@@ -125,6 +127,67 @@ export function AIVoiceInterface({ projectId }: { projectId?: string }) {
     ? Object.keys(dbFileMap).length > 0
     : Object.keys(fileMap).length > 0;
   const codeMap = projectId ? dbFileMap : fileMap;
+
+  // Add state to track edited files
+  const [editedFiles, setEditedFiles] = useState<Record<string, string>>({});
+
+  // Handler for code changes
+  const [saveTimeout, setSaveTimeout] = useState<NodeJS.Timeout | null>(null);
+
+  const handleCodeChange =
+    (filePath: string) => (value: string | undefined) => {
+      if (value !== undefined && projectId) {
+        setEditedFiles((prev) => ({
+          ...prev,
+          [filePath]: value,
+        }));
+
+        // Auto-save after 2 seconds of no changes
+        if (saveTimeout) clearTimeout(saveTimeout);
+        const timeout = setTimeout(() => {
+          handleCodeSave(filePath)(value);
+        }, 2000);
+        setSaveTimeout(timeout);
+      }
+    };
+
+  // Handler for saving code changes
+  const handleCodeSave = (filePath: string) => async (value: string) => {
+    if (!projectId) return;
+
+    try {
+      // Update the local state
+      setEditedFiles((prev) => ({
+        ...prev,
+        [filePath]: value,
+      }));
+
+      // Create updated file map
+      const updatedFileMap = {
+        ...codeMap,
+        [filePath]: value,
+      };
+
+      // Update the database
+      await updateProject(projectId, {
+        code: updatedFileMap,
+        file_tree: fileTree, // Keep the same file tree
+      });
+
+      // Update local state to reflect the save
+      setDbFileMap(updatedFileMap);
+
+      console.log(`Saved ${filePath} successfully`);
+    } catch (error) {
+      console.error(`Failed to save ${filePath}:`, error);
+      // You might want to show a toast notification here
+    }
+  };
+
+  // Get current code (edited version if available, otherwise original)
+  const getCurrentCode = (filePath: string) => {
+    return editedFiles[filePath] || codeMap[filePath] || "";
+  };
 
   // Handlers
   const handleSendMessage = async () => {
@@ -267,6 +330,10 @@ export function AIVoiceInterface({ projectId }: { projectId?: string }) {
                     hasCode={hasCode}
                     activeTab={activeTab}
                     fileMap={codeMap}
+                    onCodeChange={handleCodeChange}
+                    onCodeSave={handleCodeSave}
+                    getCurrentCode={getCurrentCode}
+                    readOnly={!projectId} // Only allow editing for saved projects
                   />
                 </div>
               </div>
@@ -276,6 +343,10 @@ export function AIVoiceInterface({ projectId }: { projectId?: string }) {
               hasCode={hasCode}
               activeTab={activeTab}
               fileMap={codeMap}
+              onCodeChange={handleCodeChange}
+              onCodeSave={handleCodeSave}
+              getCurrentCode={getCurrentCode}
+              readOnly={!projectId}
             />
           )}
         </div>

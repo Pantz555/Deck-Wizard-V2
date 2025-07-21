@@ -47,7 +47,7 @@ export function useAIWebsiteBuilder() {
     {
       id: "1",
       role: "assistant",
-      content: "Hi! I'm Spark AI. Describe your website and features, and I'll generate the code for you.",
+      content: "Hello! I'm Spark AI. Your website has been generated! Want to make changes? Just describe what you'd like to modify - colors, layout, content, features, or anything else!",
       timestamp: new Date(),
     },
   ])

@@ -9,13 +9,35 @@ interface CodeViewerProps {
   code: string;
   language?: string;
   height?: string;
+  readOnly?: boolean;
+  onChange?: (value: string | undefined) => void;
+  onSave?: (value: string) => void;
 }
 
 export function CodeViewer({
   code,
   language = "typescript",
   height = "500px",
+  readOnly = false,
+  onChange,
+  onSave,
 }: CodeViewerProps) {
+  const handleEditorChange = (value: string | undefined) => {
+    if (onChange) {
+      onChange(value);
+    }
+  };
+
+  const handleKeyDown = (event: any) => {
+    // Save on Ctrl+S (Cmd+S on Mac)
+    if ((event.ctrlKey || event.metaKey) && event.key === "s") {
+      event.preventDefault();
+      if (onSave && code) {
+        onSave(code);
+      }
+    }
+  };
+
   return (
     <div
       style={{
@@ -30,8 +52,13 @@ export function CodeViewer({
         defaultLanguage={language}
         value={code}
         theme="vs"
+        onChange={handleEditorChange}
+        onMount={(editor) => {
+          // Add keyboard shortcuts
+          editor.onKeyDown(handleKeyDown);
+        }}
         options={{
-          readOnly: true,
+          readOnly,
           fontSize: 14,
           lineHeight: 22,
           minimap: { enabled: false },
@@ -41,14 +68,42 @@ export function CodeViewer({
           padding: { top: 16, bottom: 16 },
           lineNumbers: "on",
           renderLineHighlight: "line",
-          selectionHighlight: false,
-          occurrencesHighlight: "off",
+          selectionHighlight: !readOnly,
+          occurrencesHighlight: readOnly ? "off" : "singleFile",
           renderWhitespace: "none",
           fontFamily:
             "'JetBrains Mono', 'Fira Code', 'Cascadia Code', 'SF Mono', Consolas, 'Liberation Mono', Menlo, monospace",
           fontLigatures: true,
           cursorBlinking: "smooth",
           cursorSmoothCaretAnimation: "on",
+          // Simplified and commonly supported options
+          autoIndent: "full",
+          automaticLayout: true,
+          contextmenu: true,
+          dragAndDrop: true,
+          folding: true,
+          formatOnPaste: true,
+          formatOnType: true,
+          links: true,
+          mouseWheelZoom: true,
+          multiCursorModifier: "alt",
+          quickSuggestions: true,
+          roundedSelection: true,
+          scrollbar: {
+            vertical: "auto",
+            horizontal: "auto",
+            useShadows: true,
+            verticalHasArrows: false,
+            horizontalHasArrows: false,
+            verticalScrollbarSize: 14,
+            horizontalScrollbarSize: 10,
+          },
+          selectOnLineNumbers: true,
+          showFoldingControls: "mouseover",
+          suggestOnTriggerCharacters: true,
+          tabCompletion: "on",
+          useTabStops: true,
+          wordBasedSuggestions: "off", // Changed to "off" instead of true/false
         }}
       />
     </div>
