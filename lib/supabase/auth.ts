@@ -25,6 +25,7 @@ export async function signup(formData: SignupFormData): Promise<AuthResponse> {
 }
 
 export async function login(email: string, password: string): Promise<AuthResponse> {
+
     try {
         const { data, error } = await supabase.auth.signInWithPassword({
             email,
@@ -36,7 +37,7 @@ export async function login(email: string, password: string): Promise<AuthRespon
         }
 
         return {
-            message: "Login successful! Redirecting...",
+            message: "Login successful!",
             type: "success",
         }
     } catch (err) {

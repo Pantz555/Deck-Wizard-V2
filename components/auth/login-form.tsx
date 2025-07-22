@@ -51,24 +51,21 @@ export function LoginForm() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsLoading(true);
-    hideAlert();
+    hideAlert(); // Hide any previous alerts
 
     try {
       const result = await login(email, password);
 
       if (result.type === "success") {
-        showAlert(
-          "success",
-          "Login successful! Redirecting to dashboard...",
-          "Welcome Back!"
-        );
-        toast.success(result.message || "Login successful!");
+        // Only show toast for success, no AlertMessage
+        toast.success(result.message);
 
         setTimeout(() => {
           const redirectTo = searchParams.get("redirectTo") || "/dashboard";
           router.push(redirectTo);
         }, 1200);
       } else {
+        // Show AlertMessage only for errors
         showAlert(
           "error",
           result.message || "Invalid email or password. Please try again.",
@@ -76,6 +73,7 @@ export function LoginForm() {
         );
       }
     } catch (error) {
+      // Show AlertMessage for unexpected errors
       showAlert(
         "error",
         "An unexpected error occurred. Please check your connection and try again.",
@@ -97,15 +95,16 @@ export function LoginForm() {
         </p>
       </CardHeader>
       <CardContent className="space-y-5">
-        {/* Alert Message */}
-        <AlertMessage
-          type={alert.type}
-          title={alert.title}
-          message={alert.message}
-          isVisible={alert.show}
-          onClose={hideAlert}
-          className="mb-4"
-        />
+        {/* Only show AlertMessage for errors */}
+        {alert.show && alert.type === "error" && (
+          <AlertMessage
+            type={alert.type}
+            message={alert.message}
+            title={alert.title}
+            isVisible={alert.show}
+            onClose={hideAlert}
+          />
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
