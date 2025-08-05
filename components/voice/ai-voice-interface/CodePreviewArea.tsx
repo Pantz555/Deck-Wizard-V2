@@ -31,9 +31,6 @@ export function CodePreviewArea({
     }
   }
 
-  console.log("filemap111111111111111111  :", fileMap);
-  console.log("filemap:", safeFileMap);
-
   const getLanguage = (fileName: string) => {
     if (fileName.endsWith(".js") || fileName.endsWith(".jsx"))
       return "javascript";

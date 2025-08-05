@@ -39,22 +39,17 @@ export function ChatInterface({
   }, [messages, isLoading]);
 
   return (
-    <div className="flex flex-col h-full bg-gradient-to-br from-slate-50 to-blue-50 border-r border-slate-200 shadow-lg">
-      {/* Chat Header */}
-      <div className="p-2 border-b border-slate-200 bg-gradient-to-r from-purple-600 to-blue-600 text-white">
-        <div className="flex items-center space-x-3">
-          <div className="w-10 h-10 bg-white/20 rounded-full flex items-center justify-center">
-            <span className="text-lg font-bold">✨</span>
-          </div>
-          <div>
-            <h2 className="text-xl font-bold">Spark AI</h2>
-            <p className="text-sm text-purple-100">Your AI Website Builder</p>
-          </div>
-        </div>
+    <div className="flex flex-col h-full bg-white">
+      {/* Header */}
+      <div className="p-4 border-b bg-gradient-to-r from-purple-50 to-blue-50">
+        <h2 className="font-semibold text-gray-800">Spark AI Assistant</h2>
+        <p className="text-sm text-gray-600">
+          Describe changes you'd like to make to your website
+        </p>
       </div>
 
-      {/* Messages Area */}
-      <div className="flex-1 overflow-y-auto p-6 space-y-6 scroll-smooth">
+      {/* Messages */}
+      <div className="flex-1 overflow-y-auto p-4 space-y-4">
         {messages.length === 0 && (
           <div className="text-center py-8">
             <div className="w-16 h-16 mx-auto mb-4 bg-gradient-to-br from-purple-100 to-blue-100 rounded-full flex items-center justify-center">
@@ -126,61 +121,52 @@ export function ChatInterface({
         <div ref={messagesEndRef} />
       </div>
 
-      {/* Input Area */}
-      <div className="p-6 border-t border-slate-200 bg-white">
-        <div className="relative">
-          <Textarea
-            ref={textareaRef}
-            value={isListening ? transcript : inputText}
-            onChange={(e) => !isListening && setInputText(e.target.value)}
-            onKeyPress={onKeyPress}
-            placeholder={
-              isListening
-                ? "🎤 Listening... Speak now"
-                : "Ask for changes or describe new features..."
-            }
-            className={`w-full min-h-[80px] max-h-[160px] text-sm border-2 rounded-xl focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-none pr-28 py-4 pl-4 placeholder-gray-500 transition-all duration-200 ${
-              isListening
-                ? "bg-red-50 border-red-200 text-red-900"
-                : "bg-slate-50 border-slate-200"
-            }`}
-            disabled={isLoading}
-            readOnly={isListening}
-          />
-          <div className="absolute right-3 bottom-3 flex items-center gap-2">
-            {/* Always show microphone button for now - will be conditional later */}
-            <button
-              onClick={onVoiceToggle}
-              className={`p-2 rounded-full transition-all duration-200 ${
-                isListening
-                  ? "bg-red-100 ring-2 ring-red-500 hover:bg-red-200 animate-pulse"
-                  : "bg-slate-100 hover:bg-slate-200 border border-slate-300"
-              }`}
-              title={isSupported ? "Voice input" : "Voice input not supported"}
-            >
-              <MicrophoneButton
-                isListening={isListening}
-                onToggle={onVoiceToggle}
-              />
-            </button>
-            <Button
-              onClick={onSendMessage}
-              disabled={isLoading || (!inputText.trim() && !transcript.trim())}
-              size="sm"
-              className="h-10 w-10 rounded-full bg-gradient-to-r from-purple-500 to-blue-500 hover:from-purple-600 hover:to-blue-600 shadow-lg hover:shadow-xl transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed p-0"
-            >
-              <Send className="h-4 w-4" />
-            </Button>
+      {/* Input area with modification hints */}
+      <div className="p-4 border-t bg-gray-50">
+        <div className="mb-2">
+          <div className="text-xs text-gray-500 space-y-1">
+            <p>💡 Try saying: "Make the header blue" or "Add a contact form"</p>
           </div>
         </div>
-        {isListening && (
-          <div className="mt-3 text-sm text-red-600 flex items-center gap-2 animate-pulse">
-            <div className="w-2 h-2 bg-red-500 rounded-full animate-ping"></div>
-            <span className="font-medium">
-              🎤 Recording... Click the mic to stop and send
-            </span>
+
+        <div className="flex items-end space-x-2">
+          <div className="flex-1">
+            <Textarea
+              ref={textareaRef}
+              value={isListening ? transcript : inputText}
+              onChange={(e) => setInputText(e.target.value)}
+              onKeyPress={onKeyPress}
+              placeholder={
+                isListening
+                  ? "Listening... Speak your changes"
+                  : "What would you like to change about your website?"
+              }
+              className="w-full px-3 py-2 border border-gray-300 rounded-lg resize-none focus:outline-none focus:ring-2 focus:ring-purple-500"
+              rows={1}
+              disabled={isLoading}
+            />
           </div>
-        )}
+
+          <button
+            onClick={onVoiceToggle}
+            disabled={!isSupported || isLoading}
+            className={`p-2 rounded-lg transition-colors ${
+              isListening
+                ? "bg-red-500 text-white"
+                : "bg-gray-200 text-gray-600 hover:bg-gray-300"
+            }`}
+          >
+            {isListening ? "🔴" : "🎤"}
+          </button>
+
+          <Button
+            onClick={onSendMessage}
+            disabled={isLoading || (!inputText.trim() && !transcript.trim())}
+            className="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+          >
+            {isLoading ? "..." : "Send"}
+          </Button>
+        </div>
       </div>
     </div>
   );

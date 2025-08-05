@@ -195,13 +195,39 @@ export function AIVoiceInterface({ projectId }: { projectId?: string }) {
     if (!messageText.trim()) return;
 
     if (!projectId && userId) {
-      // First prompt: send message, then wait for fileMap update
+      // First prompt: send message for new project creation
       await sendMessage(messageText);
-      setPendingPrompt(messageText); // Mark that we want to create a project after fileMap updates
+      setPendingPrompt(messageText);
       return;
     }
 
-    // If projectId exists, just send message as usual
+    if (projectId) {
+      // For existing projects, send as modification request
+      try {
+        const result = await sendMessage(messageText, projectId, codeMap);
+
+        if (result.type === "modification" && result.updatedCode) {
+          // Update the local state with the new code
+          setDbFileMap(result.updatedCode);
+
+          // Show success message
+          console.log("Code updated successfully:", result.summary);
+
+          // Optionally show a toast notification
+          // toast.success('Website updated successfully!');
+        }
+
+        // Clear input after sending
+        setInputText("");
+        clearTranscript();
+      } catch (error) {
+        console.error("Failed to send modification request:", error);
+        // toast.error('Failed to update website. Please try again.');
+      }
+      return;
+    }
+
+    // For new projects without projectId but with existing code
     await sendMessage(messageText);
     setInputText("");
     clearTranscript();
